@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campus Complaint Register</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div>
+        <h1>Campus Complaint Register</h1>
+        <p class="subtitle">Tamper-proof complaint register on Ethereum Sepolia</p>
+      </div>
+      <div class="wallet-box">
+        <button id="connectBtn" class="btn btn-primary" type="button">
+          Connect MetaMask
+        </button>
+        <div id="walletInfo" class="wallet-info hidden">
+          <span id="accountAddress" class="mono" title=""></span>
+          <span id="roleBadge" class="badge"></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Missing MetaMask notice -->
+    <section id="noMetaMaskBanner" class="banner banner-error hidden">
+      <strong>MetaMask not detected.</strong>
+      <span>Install the MetaMask browser extension and reload this page.</span>
+    </section>
+
+    <!-- Wrong network notice -->
+    <section id="networkBanner" class="banner banner-warning hidden">
+      <div>
+        <strong>Wrong network.</strong>
+        <span id="networkMessage">Please switch MetaMask to the Sepolia test network.</span>
+      </div>
+      <button id="switchNetworkBtn" class="btn btn-warning" type="button">
+        Switch to Sepolia
+      </button>
+    </section>
+
+    <!-- Placeholder contract address notice -->
+    <section id="configBanner" class="banner banner-warning hidden">
+      <div>
+        <strong>Contract address not set.</strong>
+        <span>Open <code>web/config.js</code> and paste your deployed Sepolia contract address into <code>CONTRACT_ADDRESS</code>.</span>
+      </div>
+    </section>
+
+    <!-- Live transaction / status feedback -->
+    <section id="statusBanner" class="banner hidden" role="status" aria-live="polite">
+      <div class="status-content">
+        <span id="statusSpinner" class="spinner hidden" aria-hidden="true"></span>
+        <span id="statusText"></span>
+      </div>
+      <button id="dismissStatusBtn" class="btn-link" type="button">Dismiss</button>
+    </section>
+
+    <!-- Not connected state -->
+    <section id="connectPrompt" class="card empty-state">
+      <h2>Connect your wallet to get started</h2>
+      <p>Use MetaMask on the Sepolia test network to view campus complaints, approve students (Admin), or file and confirm complaints (Approved Students).</p>
+    </section>
+
+    <!-- Admin Section (visible only to Admin) -->
+    <section id="adminSection" class="card hidden">
+      <h2>Admin Panel</h2>
+      <p class="section-note">
+        Approve student wallet addresses so they can file complaints. To mark an <strong>Open</strong> or <strong>Reopened</strong> complaint as resolved, click <strong>Mark Resolved</strong> on that complaint in the list below. Only the student who filed a complaint can close it.
+      </p>
+      <form id="approveForm" class="inline-form">
+        <div class="field grow">
+          <label for="studentAddressInput">Student Wallet Address</label>
+          <input
+            id="studentAddressInput"
+            type="text"
+            placeholder="0x..."
+            autocomplete="off"
+            required
+          />
+        </div>
+        <button id="approveBtn" class="btn btn-primary" type="submit">
+          Approve Student
+        </button>
+      </form>
+    </section>
+
+    <!-- Student Section (visible only to Approved Students) -->
+    <section id="studentSection" class="card hidden">
+      <h2>File a Complaint</h2>
+      <div class="privacy-warning" role="alert">
+        This data is public. Do not enter names, phone numbers or room numbers.
+      </div>
+      <form id="complaintForm" class="stacked-form">
+        <div class="form-row">
+          <div class="field">
+            <label for="categoryInput">Category</label>
+            <select id="categoryInput" required>
+              <option value="">Select a category</option>
+              <option value="Electrical">Electrical</option>
+              <option value="Water / Plumbing">Water / Plumbing</option>
+              <option value="Wi-Fi / Network">Wi-Fi / Network</option>
+              <option value="Cleanliness">Cleanliness</option>
+              <option value="Furniture">Furniture</option>
+              <option value="Security">Security</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="blockNameInput">Hostel / College Block</label>
+            <input
+              id="blockNameInput"
+              type="text"
+              placeholder="e.g. Hostel A, CS Block"
+              maxlength="80"
+              required
+            />
+          </div>
+        </div>
+        <div class="field">
+          <label for="descriptionInput">Description</label>
+          <textarea
+            id="descriptionInput"
+            rows="3"
+            placeholder="Describe the issue briefly without personal details"
+            maxlength="500"
+            required
+          ></textarea>
+        </div>
+        <div class="form-actions">
+          <button id="fileComplaintBtn" class="btn btn-primary" type="submit">
+            Submit Complaint
+          </button>
+          <span class="helper-text">
+            You can confirm &amp; close or reopen your own <strong>Resolved</strong> complaints in the list below.
+          </span>
+        </div>
+      </form>
+    </section>
+
+    <!-- Not Approved Notice -->
+    <section id="notApprovedSection" class="card notice-card hidden">
+      <h2>Wallet Not Approved</h2>
+      <p>
+        Your wallet address is not approved to file complaints yet. Ask the campus admin to approve your wallet address. You can still view all public complaints below.
+      </p>
+    </section>
+
+    <!-- Complaints List -->
+    <section id="complaintsSection" class="card hidden">
+      <div class="section-header">
+        <div>
+          <h2>All Complaints</h2>
+          <p class="section-note">
+            Total recorded on-chain: <strong id="totalCount">0</strong>
+          </p>
+        </div>
+        <button id="refreshBtn" class="btn btn-secondary" type="button">
+          Refresh
+        </button>
+      </div>
+      <div id="complaintsList" class="complaints-list"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      Tamper-Proof Campus Complaint Register &middot; Ethereum Sepolia Testnet
+    </div>
+  </footer>
+
+  <!-- Ethers.js v6 from CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6/dist/ethers.umd.min.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
